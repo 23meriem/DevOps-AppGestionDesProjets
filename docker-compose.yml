@@ -1,0 +1,58 @@
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: devops_db
+      MYSQL_USER: devops
+      MYSQL_PASSWORD: devops123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - app-net
+
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USER:-local}/gestion-projets-backend:latest
+    container_name: backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/devops_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: devops
+      SPRING_DATASOURCE_PASSWORD: devops123
+    ports:
+      - "8089:8080"
+    depends_on:
+      - mysql-db
+    restart: on-failure
+    networks:
+      - app-net
+
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER:-local}/gestion-projets-frontend:latest
+    container_name: frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - app-net
+
+  adminer:
+    image: adminer
+    container_name: adminer-ui
+    ports:
+      - "8082:8080"
+    depends_on:
+      - mysql-db
+    networks:
+      - app-net
+
+volumes:
+  mysql-data:
+
+networks:
+  app-net:
